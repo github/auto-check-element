@@ -306,6 +306,17 @@ describe('auto-check element', function () {
       input = null
     })
 
+    it('preserves other query parameters and replaces the value in src', async function () {
+      checker.src = '/success?scope=org&scope=repo&value=previous'
+      triggerInput(input, 'a+b & c')
+      triggerBlur(input)
+
+      const {response} = await once(input, 'auto-check-success')
+      const {searchParams} = new URL(response.url, window.location.origin)
+      assert.deepEqual(searchParams.getAll('scope'), ['org', 'repo'])
+      assert.deepEqual(searchParams.getAll('value'), ['a+b & c'])
+    })
+
     it('validates input with successful server response with GET', async function () {
       triggerInput(input, 'hub')
       triggerBlur(input)

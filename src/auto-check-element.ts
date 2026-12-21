@@ -322,7 +322,7 @@ async function check(autoCheckElement: AutoCheckElement) {
     body.append(csrfField, csrf)
     body.append('value', input.value)
   } else {
-    url.search = new URLSearchParams({value: input.value}).toString()
+    url.searchParams.set('value', input.value)
   }
 
   input.dispatchEvent(new AutoCheckSendEvent(body))
