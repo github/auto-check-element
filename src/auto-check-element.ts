@@ -19,6 +19,13 @@ enum AllowedHttpMethods {
 }
 
 const states = new WeakMap<AutoCheckElement, State>()
+const validationMessages = new WeakMap<HTMLInputElement, string>()
+
+function setValidationMessage(input: HTMLInputElement, message: string) {
+  input.setCustomValidity(message)
+  if (message) validationMessages.set(input, message)
+  else validationMessages.delete(input)
+}
 
 class AutoCheckEvent extends Event {
   constructor(public readonly phase: string) {
@@ -126,7 +133,7 @@ export class AutoCheckElement extends HTMLElement {
     input.removeEventListener('input', state.changeHandler)
     input.removeEventListener('triggervalidation', state.changeHandler)
     state.check.cancel()
-    input.setCustomValidity('')
+    setValidationMessage(input, '')
   }
 
   attributeChangedCallback(name: string): void {
@@ -134,6 +141,10 @@ export class AutoCheckElement extends HTMLElement {
       const input = this.input
       if (!input) return
       input.required = this.required
+      if (!this.required) {
+        if (validationMessages.get(input) === input.validationMessage) input.setCustomValidity('')
+        validationMessages.delete(input)
+      }
     }
   }
 
@@ -255,7 +266,7 @@ function setLoadingState(event: Event) {
   const startEvent = new AutoCheckStartEvent()
   input.dispatchEvent(startEvent)
   if (autoCheckElement.required) {
-    input.setCustomValidity(startEvent.message)
+    setValidationMessage(input, startEvent.message)
   }
 }
 
@@ -304,14 +315,14 @@ async function check(autoCheckElement: AutoCheckElement) {
   // If some attributes are missing we want to exit early and make sure that the element is valid.
   if (!src || (httpMethod === 'POST' && !csrf) || !state) {
     if (autoCheckElement.required) {
-      input.setCustomValidity('')
+      setValidationMessage(input, '')
     }
     return
   }
 
   if (!input.value.trim()) {
     if (autoCheckElement.required) {
-      input.setCustomValidity('')
+      setValidationMessage(input, '')
     }
     return
   }
@@ -346,7 +357,7 @@ async function check(autoCheckElement: AutoCheckElement) {
     })
     if (response.ok) {
       if (autoCheckElement.required) {
-        input.setCustomValidity('')
+        setValidationMessage(input, '')
       }
       // We do not have good test coverage for this code path.
       // To test, ensure that the input only validates on blur
@@ -359,7 +370,7 @@ async function check(autoCheckElement: AutoCheckElement) {
       const event = new AutoCheckErrorEvent(response.clone())
       input.dispatchEvent(event)
       if (autoCheckElement.required) {
-        input.setCustomValidity(event.message)
+        setValidationMessage(input, event.message)
       }
     }
     state.controller = null
