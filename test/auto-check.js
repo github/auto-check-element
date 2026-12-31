@@ -165,6 +165,34 @@ describe('auto-check element', function () {
       input = null
     })
 
+    it('clears a failed validation when the field becomes optional', async function () {
+      checker.src = '/fail'
+      triggerInput(input, 'hub')
+      triggerBlur(input)
+      await once(input, 'auto-check-complete')
+      assert.isTrue(input.validity.customError)
+
+      checker.required = false
+
+      assert.isFalse(input.required)
+      assert.isTrue(input.checkValidity())
+    })
+
+    it('clears the pending message if required is removed during validation', async function () {
+      triggerInput(input, 'hub')
+      triggerBlur(input)
+      assert.isTrue(input.validity.customError)
+      checker.removeAttribute('required')
+      await once(input, 'auto-check-complete')
+      assert.isTrue(input.checkValidity())
+    })
+
+    it('preserves a custom error supplied by the application', function () {
+      input.setCustomValidity('Choose another name')
+      checker.required = false
+      assert.equal(input.validationMessage, 'Choose another name')
+    })
+
     it('invalidates empty input', function () {
       assert.isTrue(input.hasAttribute('required'))
       assert.isFalse(input.checkValidity())
